@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live "New Years" Feed</title>
+
+    <link rel="icon" type="image/x-icon" href="/icon.png">
+    <meta property="og:title" content="Live New Years Feed" />
+    <meta property="og:description" content="See the top New Years streams on YouTube..." />
+    <meta property="og:url" content="https://streams.mgcounts.com" />
+    <meta property="og:image" content="https://streams.mgcounts.com/screenshot.png" />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#FF0000">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/isotope-layout@3/dist/isotope.pkgd.min.js"></script>
+    <style>
+        body {
+            background-color: #0f0f0f;
+            color: #ffffff;
+        }
+
+        .video-card:hover {
+            background-color: #272727;
+        }
+
+        .live-dot {
+            height: 8px;
+            width: 8px;
+            background-color: #ff0000;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            box-shadow: 0 0 8px #ff0000;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .video-item {
+            width: 100%;
+            padding: 12px;
+            transition: all 0.4s ease-in-out;
+        }
+
+        @media (min-width: 640px) {
+            .video-item {
+                width: 50%;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .video-item {
+                width: 33.333%;
+            }
+        }
+
+        @media (min-width: 1280px) {
+            .video-item {
+                width: 25%;
+            }
+        }
+
+        .isotope-item {
+            transition-property: transform, opacity;
+        }
+
+        .filter-btn.active {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            border-color: #ffffff !important;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        input[type=range] {
+            accent-color: #dc2626;
+        }
+
+        .filter-scroll-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .scroll-arrow {
+            position: absolute;
+            z-index: 10;
+            height: 100%;
+            width: 40px;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(to right, #0f0f0f, transparent);
+            cursor: pointer;
+            opacity: 1;
+            transition: background 0.3s;
+        }
+
+        .scroll-arrow:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .scroll-arrow-right {
+            right: 0;
+            background: linear-gradient(to left, #0f0f0f, transparent);
+        }
+
+        /* Hide Button Styles */
+        .hide-btn {
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .video-card:hover .hide-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen font-sans">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-[#0f0f0f]/95 backdrop-blur-md border-b border-gray-800">
+        <div class="max-w-7xl mx-auto p-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center gap-2">
+                        <svg viewBox="0 0 24 24" class="w-8 h-8 fill-red-600">
+                            <path
+                                d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                        </svg>
+                        <h1 class="text-xl font-bold tracking-tighter">New Years Live Feed</h1>
+                    </div>
+                    <!-- Socials & Tools -->
+                    <div class="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider">
+                        <a href="https://youtube.com/@sfmg" target="_blank"
+                            class="text-red-500 hover:text-red-400">YouTube</a>
+                        <a href="https://discord.gg/UsEfksU" target="_blank"
+                            class="text-indigo-400 hover:text-indigo-300">Discord</a>
+                        <button onclick="toggleTermsModal()" class="text-gray-400 hover:text-white">Terms</button>
+                        <button onclick="toggleHiddenManager()" class="text-yellow-500 hover:text-yellow-400">Hidden
+                            Items</button>
+                        <span class="text-gray-600">|</span>
+                        <div class="flex items-center gap-1 text-green-500">
+                            <span>UPDATING IN:</span>
+                            <span id="countdown">10 seconds</span>
+                        </div>
+                        <span class="text-gray-600">|</span>
+                        <div class="flex items-center gap-1 text-blue-400">
+                            <span>VISIBLE:</span>
+                            <span id="visibleCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 w-full md:w-auto">
+                    <!-- Viewer Filter -->
+                    <div class="flex flex-col gap-1 w-full md:w-40">
+                        <div class="flex justify-between text-[10px] uppercase font-bold text-gray-500">
+                            <span>Min Viewers</span>
+                            <span id="viewerValue" class="text-red-500">500</span>
+                        </div>
+                        <input type="range" id="viewerSlider" min="0" max="10000" step="1" value="500"
+                            class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="relative w-full md:w-64">
+                        <input type="text" id="searchInput" placeholder="Search channels or titles..."
+                            class="bg-[#1a1a1a] border border-gray-700 rounded-lg pl-9 pr-4 py-1.5 text-sm focus:outline-none focus:border-red-600 transition-colors w-full">
+                        <svg class="w-4 h-4 absolute left-3 top-2.5 text-gray-500" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+
+                    <select id="sortSelect"
+                        class="bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-red-600 cursor-pointer">
+                        <option value="viewers">Most Viewers</option>
+                        <option value="viewers2">Least Viewers</option>
+                        <option value="title">Alphabetical</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Auto-generated Quick Filters -->
+            <div class="filter-scroll-container mt-4">
+                <div class="scroll-arrow scroll-arrow-left" onclick="scrollFilters(-300)">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+
+                <div id="filterContainer"
+                    class="flex gap-2 overflow-x-auto pb-2 no-scrollbar items-center scroll-smooth">
+                    <span class="text-[10px] uppercase font-bold text-gray-500 mr-1 whitespace-nowrap">Auto Tags:</span>
+                    <button id="allFilterBtn"
+                        class="filter-btn active whitespace-nowrap px-4 py-1 rounded-full border border-gray-700 bg-[#272727] text-xs font-medium hover:bg-gray-600 transition-colors"
+                        data-filter="*">All Results</button>
+                    <div id="dynamicFilters" class="flex gap-2 items-center"></div>
+                </div>
+
+                <div class="scroll-arrow scroll-arrow-right" onclick="scrollFilters(300)">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Search Terms Modal -->
+    <div id="termsModal"
+        class="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-[#1a1a1a] border border-gray-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center">
+                <h2 class="text-lg font-bold">Active Search Terms</h2>
+                <button onclick="toggleTermsModal()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div id="termsList" class="p-6 max-h-[60vh] overflow-y-auto grid grid-cols-2 gap-2 text-sm text-gray-300">
+                Loading terms...
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Manager Modal -->
+    <div id="hiddenModal"
+        class="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-[#1a1a1a] border border-gray-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center">
+                <h2 class="text-lg font-bold">Manage Hidden Streams</h2>
+                <button onclick="toggleHiddenManager()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div id="hiddenList" class="p-6 max-h-[50vh] overflow-y-auto space-y-2">
+                <!-- Hidden items injected here -->
+            </div>
+            <div class="p-4 border-t border-gray-800 bg-[#141414] flex justify-end">
+                <button onclick="clearAllHidden()"
+                    class="bg-red-600/20 text-red-500 border border-red-600/30 px-4 py-2 rounded-lg text-xs font-bold hover:bg-red-600/30 transition-colors">Unhide
+                    All</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto p-4">
+        <div id="resultsGrid" class="flex flex-wrap -m-3">
+            <div id="loader" class="w-full text-center py-20 text-gray-500">
+                Connecting to live updates...
+            </div>
+        </div>
+    </main>
+
+    <!-- Video History Modal -->
+    <div id="videoHistoryModal"
+        class="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-[#1a1a1a] border border-gray-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center">
+                <h2 id="modalTitle" class="text-lg font-bold">Video History</h2>
+                <button onclick="toggleHistoryModal()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-4 max-h-[60vh] overflow-y-auto text-sm text-gray-300 space-y-4">
+                <canvas id="historyChart" height="120"></canvas>
+                <div id="modalContent">Loading...</div>
+            </div>
+            <div class="p-4 border-t border-gray-800 flex gap-2">
+                <a id="watchStreamBtn" target="_blank"
+                    class="bg-red-600 px-4 py-2 rounded hover:bg-red-500 transition-colors text-white font-bold flex-1 text-center">Watch
+                    Stream</a>
+                <a id="channelStreamsBtn" target="_blank"
+                    class="bg-blue-600 px-4 py-2 rounded hover:bg-blue-500 transition-colors text-white font-bold flex-1 text-center">Channel
+                    Streams</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let historyChart = null;
+
+        const API_URL = '/api/results';
+        const TERMS_URL = '/api/terms';
+
+        const resultsGrid = document.getElementById('resultsGrid');
+        const loader = document.getElementById('loader');
+        const searchInput = document.getElementById('searchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const dynamicFilters = document.getElementById('dynamicFilters');
+        const allFilterBtn = document.getElementById('allFilterBtn');
+        const viewerSlider = document.getElementById('viewerSlider');
+        const viewerValueDisplay = document.getElementById('viewerValue');
+        const filterContainer = document.getElementById('filterContainer');
+        const countdownEl = document.getElementById('countdown');
+        const visibleCountEl = document.getElementById('visibleCount');
+
+        let iso;
+        let currentFilterTerm = '';
+        let currentCategory = '*';
+        let minViewers = 500;
+        let nextUpdateSeconds = 10;
+        let hiddenIds = JSON.parse(localStorage.getItem('hidden_streams') || '[]');
+        let videoDataMap = new Map(); // Store metadata for hidden manager UI
+
+        // Dynamic Stopwords
+        const STOP_WORDS = new Set(['the', 'and', 'for', 'live', 'new', 'year', 'years', '2024', '2025', 'with', 'from', 'your', 'this', 'that', 'our', 'now', 'stream', 'streaming', 'watch', 'official', 'countdown', 'eve']);
+
+        function initIsotope() {
+            iso = new Isotope(resultsGrid, {
+                itemSelector: '.video-item',
+                layoutMode: 'fitRows',
+                getSortData: {
+                    viewers: (el) => parseInt(el.getAttribute('data-viewers')) || 0,
+                    viewers2: (el) => -parseInt(el.getAttribute('data-viewers')) || 0,
+                    title: '.video-title'
+                },
+                sortBy: 'viewers',
+                sortAscending: false,
+                transitionDuration: '0.4s'
+            });
+
+            iso.on('arrangeComplete', updateVisibleCount);
+        }
+
+        function updateVisibleCount() {
+            if (iso) {
+                visibleCountEl.textContent = iso.filteredItems.length;
+            }
+        }
+
+        function scrollFilters(amt) {
+            filterContainer.scrollBy({ left: amt, behavior: 'smooth' });
+        }
+
+        // --- Hidden Management Logic ---
+
+        function toggleHide(id, title) {
+            if (hiddenIds.includes(id)) {
+                hiddenIds = hiddenIds.filter(hid => hid !== id);
+            } else {
+                hiddenIds.push(id);
+            }
+            localStorage.setItem('hidden_streams', JSON.stringify(hiddenIds));
+            applyFilters();
+            renderHiddenList();
+        }
+
+        function clearAllHidden() {
+            hiddenIds = [];
+            localStorage.setItem('hidden_streams', JSON.stringify(hiddenIds));
+            applyFilters();
+            renderHiddenList();
+        }
+
+        function toggleHiddenManager() {
+            const modal = document.getElementById('hiddenModal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) renderHiddenList();
+        }
+
+        function renderHiddenList() {
+            const list = document.getElementById('hiddenList');
+            if (hiddenIds.length === 0) {
+                list.innerHTML = `<div class="text-center text-gray-500 py-10 italic">No hidden items</div>`;
+                return;
+            }
+
+            list.innerHTML = hiddenIds.map(id => {
+                const data = videoDataMap.get(id) || { title: 'Unknown Stream', channelTitle: id };
+                return `
+                    <div class="flex items-center justify-between bg-[#272727] p-3 rounded-xl border border-gray-700">
+                        <div class="flex flex-col overflow-hidden mr-4">
+                            <span class="text-xs font-bold text-white truncate">${data.title}</span>
+                            <span class="text-[10px] text-gray-400 truncate">${data.channelTitle}</span>
+                        </div>
+                        <button onclick="toggleHide('${id}')" class="bg-gray-600 hover:bg-gray-500 text-white text-[10px] px-3 py-1.5 rounded-lg transition-colors font-bold uppercase">Unhide</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- UI Modals ---
+
+        async function toggleTermsModal() {
+            const modal = document.getElementById('termsModal');
+            const list = document.getElementById('termsList');
+            const isHidden = modal.classList.contains('hidden');
+
+            if (isHidden) {
+                modal.classList.remove('hidden');
+                try {
+                    const res = await fetch(TERMS_URL);
+                    const data = await res.json();
+                    list.innerHTML = data.terms.map(t => `<div class="bg-[#272727] p-2 rounded border border-gray-700">${t}</div>`).join('');
+                } catch (e) {
+                    list.innerHTML = '<div class="col-span-2 text-center text-gray-500 italic">No API detected. Simulating list...</div>';
+                }
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function applyFilters() {
+            if (!iso) return;
+            iso.arrange({
+                filter: function (el) {
+                    const id = el.getAttribute('data-id');
+
+                    // Rule 0: Hidden check (Local Storage)
+                    if (hiddenIds.includes(id)) return false;
+
+                    const title = el.querySelector('.video-title').textContent.toLowerCase();
+                    const channel = el.querySelector('.channel-name').textContent.toLowerCase();
+                    const viewers = parseInt(el.getAttribute('data-viewers')) || 0;
+
+                    const searchMatch = title.includes(currentFilterTerm) || channel.includes(currentFilterTerm);
+                    const viewerMatch = viewers >= minViewers;
+
+                    let categoryMatch = true;
+                    if (currentCategory !== '*') {
+                        const normalizedLabel = currentCategory.toLowerCase().trim();
+                        categoryMatch = title.includes(normalizedLabel) ||
+                            channel.toLowerCase().replace(/\s+/g, '') === normalizedLabel.replace(/\s+/g, '');
+                    }
+
+                    return searchMatch && viewerMatch && categoryMatch;
+                }
+            });
+        }
+
+        viewerSlider.addEventListener('input', (e) => {
+            minViewers = parseInt(e.target.value);
+            viewerValueDisplay.textContent = minViewers.toLocaleString();
+            applyFilters();
+        });
+
+        allFilterBtn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            allFilterBtn.classList.add('active');
+            currentCategory = '*';
+            applyFilters();
+        });
+
+        /**
+         * Dynamic Keyword Extraction
+         */
+        function updateFilterUI(items) {
+            let maxInFeed = 10000;
+            const channelScores = new Map();
+            const keywordScores = new Map();
+
+            items.forEach(item => {
+                videoDataMap.set(item.id, { title: item.title, channelTitle: item.channelTitle });
+
+                const viewers = parseInt(String(item.viewers).replace(/[^0-9]/g, '')) || 0;
+                if (viewers > maxInFeed) maxInFeed = viewers;
+
+                const currentChanScore = channelScores.get(item.channelTitle) || 0;
+                channelScores.set(item.channelTitle, currentChanScore + viewers);
+
+                const words = item.title.toLowerCase()
+                    .replace(/[^a-z0-9\s]/g, '')
+                    .split(/\s+/)
+                    .filter(w => w.length > 3 && !STOP_WORDS.has(w));
+
+                words.forEach(word => {
+                    const currentWordScore = keywordScores.get(word) || 0;
+                    keywordScores.set(word, currentWordScore + viewers);
+                });
+            });
+
+            if (maxInFeed > viewerSlider.max) {
+                viewerSlider.max = Math.ceil(maxInFeed / 1000) * 1000;
+            }
+
+            dynamicFilters.innerHTML = '';
+
+            const topKeywords = Array.from(keywordScores.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            topKeywords.forEach(([word]) => {
+                addFilterBtn(word, 'bg-red-900/20 border-red-900/50 text-red-400 hover:bg-red-900/40');
+            });
+
+            const topChannels = Array.from(channelScores.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            topChannels.forEach(([channel]) => {
+                addFilterBtn(channel, 'bg-blue-900/20 border-blue-900/50 text-blue-400 hover:bg-blue-900/40');
+            });
+        }
+
+        function addFilterBtn(label, customClass) {
+            const btn = document.createElement('button');
+            btn.className = `filter-btn capitalize whitespace-nowrap px-4 py-1 rounded-full border border-gray-700 bg-[#272727] text-xs font-medium transition-colors ${customClass}`;
+            btn.textContent = label;
+            btn.setAttribute('data-filter', label);
+
+            if (currentCategory === label) btn.classList.add('active');
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = label;
+                applyFilters();
+            });
+            dynamicFilters.appendChild(btn);
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            currentFilterTerm = e.target.value.toLowerCase();
+            applyFilters();
+        });
+
+        sortSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            iso.arrange({ sortBy: val, sortAscending: val === 'title' });
+        });
+
+        async function fetchFeed() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                if (data.items) {
+                    if (loader) loader.remove();
+                    updateFilterUI(data.items);
+                    renderResults(data.items);
+                }
+            } catch (err) {
+                console.warn("API simulation mode (No live server detected)");
+                // In local dev without API, we can't show anything unless we mock
+                if (loader) loader.textContent = "Feed server unavailable. Running in Demo Mode.";
+            }
+        }
+
+        function renderResults(items) {
+            if (!iso) initIsotope();
+
+            const apiIds = new Set(items.map(i => i.id));
+            const currentElements = iso.getItemElements();
+            const toRemove = [];
+
+            currentElements.forEach(el => {
+                const id = el.getAttribute('data-id');
+                if (!apiIds.has(id)) toRemove.push(el);
+            });
+
+            if (toRemove.length > 0) {
+                iso.remove(toRemove);
+                iso.layout();
+            }
+
+            const newElements = [];
+            items.forEach(video => {
+                const viewerCount = parseInt(String(video.viewers).replace(/[^0-9]/g, '')) || 0;
+                let existingEl = document.querySelector(`[data-id="${video.id}"]`);
+
+                if (existingEl) {
+                    existingEl.setAttribute('data-viewers', viewerCount);
+                    const vDisplay = existingEl.querySelector('.viewer-count-display');
+                    if (vDisplay) vDisplay.textContent = video.viewers;
+                } else {
+                    const thumbUrl = video.thumbnail?.thumbnails?.[1]?.url || video.thumbnail?.thumbnails?.[0]?.url || 'https://via.placeholder.com/320x180';
+                    const videoUrl = `https://www.youtube.com/watch?v=${video.id}`;
+                    const channelBase = video.shortBylineText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.canonicalBaseUrl || `/@${video.channelTitle.replace(/\s+/g, '')}`;
+                    const channelUrl = `https://youtube.com${channelBase}/streams`;
+
+                    const div = document.createElement('div');
+                    div.className = 'video-item';
+                    div.setAttribute('data-id', video.id);
+                    div.setAttribute('data-viewers', viewerCount);
+
+                    div.innerHTML = `
+                        <div class="video-card relative bg-[#1a1a1a] border border-gray-800 hover:border-gray-600 rounded-xl overflow-hidden flex flex-col group transition-all duration-200 cursor-pointer">
+                            <!-- Hover Hide Button -->
+                            <button onclick="event.stopPropagation(); toggleHide('${video.id}', '${video.title.replace(/'/g, "\\'")}')" 
+                                class="hide-btn absolute top-2 left-2 z-20 bg-black/60 hover:bg-red-600 backdrop-blur-md text-white text-[9px] font-bold px-2 py-1 rounded-md border border-white/20 transition-all">
+                                HIDE
+                            </button>
+
+                            <div class="relative aspect-video bg-gray-900 block overflow-hidden pointer-events-none">
+                                <img src="${thumbUrl}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="${video.title}">
+                                <span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded uppercase shadow-lg">Live</span>
+                                <div class="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                            </div>
+                            <div class="p-3">
+                                <h3 class="video-title font-semibold text-sm line-clamp-2 mb-2 group-hover:text-red-500 transition-colors block leading-tight">
+                                    ${video.title}
+                                </h3>
+                                <div class="flex justify-between items-end">
+                                    <span class="channel-name text-gray-400 text-xs truncate mr-2 font-medium hover:text-white transition-colors">
+                                        ${video.channelTitle}
+                                    </span>
+                                    <div class="flex flex-col items-end">
+                                        <div class="flex items-center gap-1.5 mb-0.5">
+                                            <div class="w-2 h-2 bg-red-600 rounded-full animate-pulse"></div>
+                                            <span class="text-gray-500 text-[9px] font-bold uppercase tracking-widest">Watching</span>
+                                        </div>
+                                        <p class="viewer-count-display text-white text-lg font-black leading-none">${video.viewers}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    resultsGrid.appendChild(div);
+                    newElements.push(div);
+
+                    div.querySelector('.video-card').addEventListener('click', (e) => {
+                        openVideoHistory(video.id, video.title, video.channelTitle);
+                    });
+                }
+            });
+
+            if (newElements.length > 0) iso.appended(newElements);
+            iso.updateSortData();
+            applyFilters();
+        }
+
+        // Countdown Timer logic
+        function startCountdown() {
+            setInterval(() => {
+                nextUpdateSeconds--;
+                if (nextUpdateSeconds <= 0) {
+                    nextUpdateSeconds = 10;
+                    fetchFeed();
+                }
+                countdownEl.textContent = `${nextUpdateSeconds} seconds`;
+            }, 1000);
+        }
+
+        function toggleHistoryModal(show = false) {
+            const modal = document.getElementById('videoHistoryModal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // Open history popup for a video
+        async function openVideoHistory(videoId, videoTitle, channelTitle) {
+            const modalContent = document.getElementById('modalContent');
+            const modalTitle = document.getElementById('modalTitle');
+            const watchBtn = document.getElementById('watchStreamBtn');
+            const channelBtn = document.getElementById('channelStreamsBtn');
+
+            modalTitle.textContent = `History: ${videoTitle}`;
+            modalContent.innerHTML = 'Loading...';
+
+            watchBtn.href = `https://www.youtube.com/watch?v=${videoId}`;
+            channelBtn.href = `https://www.youtube.com/@${channelTitle.replace(/\s+/g, '')}/streams`;
+
+            try {
+                const res = await fetch(`/api/history/${videoId}`);
+                if (!res.ok) throw new Error('History data unavailable');
+                const history = await res.json();
+
+                const labels = history.map(h =>
+                    new Date(h.timestamp).toLocaleTimeString()
+                );
+
+                const dataPoints = history.map(h => h.viewers ?? 0);
+
+                const ctx = document.getElementById('historyChart').getContext('2d');
+
+                if (historyChart) historyChart.destroy();
+
+                historyChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Live Viewers',
+                            data: dataPoints,
+                            borderColor: '#dc2626',
+                            backgroundColor: 'rgba(220,38,38,0.15)',
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: '#9ca3af' },
+                                grid: { display: false }
+                            },
+                            y: {
+                                ticks: { color: '#9ca3af' },
+                                grid: { color: 'rgba(255,255,255,0.05)' }
+                            }
+                        }
+                    }
+                });
+
+                if (!history || history.length === 0) {
+                    modalContent.innerHTML = '<p class="text-gray-500 py-4 italic">No history data found for this session.</p>';
+                } else {
+                    modalContent.innerHTML = `
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-gray-700 text-gray-500">
+                                    <th class="py-2 px-2 uppercase tracking-wider">Time</th>
+                                    <th class="py-2 px-2 uppercase tracking-wider">Live Viewers</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${history.map(h => `
+                                    <tr class="border-b border-gray-800/50 hover:bg-white/5 transition-colors">
+                                        <td class="py-2 px-2 text-gray-400 font-mono">${new Date(h.timestamp).toLocaleTimeString()}</td>
+                                        <td class="py-2 px-2 font-black text-white">${h.viewers ?? '-'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+            } catch (e) {
+                modalContent.innerHTML = `<p class="text-gray-500 py-4 italic">History API not connected. Visit stream for live data.</p>`;
+            }
+
+            toggleHistoryModal(true);
+        }
+
+        window.onload = () => {
+            fetchFeed();
+            fetchFeed();
+            startCountdown();
+        };
+    </script>
+</body>
+
+</html>
